@@ -53,6 +53,9 @@ jobs:
       - name: Type-check
         run: pnpm typecheck
 
+      - name: Install Playwright browser
+        run: pnpm --filter @pmaa/web exec playwright install --with-deps chromium
+
       - name: Unit and integration tests (real PostgreSQL)
         run: pnpm test
 
@@ -61,9 +64,6 @@ jobs:
 
       - name: Build
         run: pnpm build
-
-      - name: Install Playwright browser
-        run: pnpm --filter @pmaa/web exec playwright install --with-deps chromium
 
       - name: End-to-end tests
         run: pnpm test:e2e
