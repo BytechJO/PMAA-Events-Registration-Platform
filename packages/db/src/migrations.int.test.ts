@@ -45,6 +45,23 @@ describe.skipIf(!url)("migrations", () => {
     return conn;
   }
 
+  async function applyMigrationsThrough(db: Db, lastTag: string): Promise<void> {
+    const prefix = await mkdtemp(path.join(tmpdir(), "pmaa-mig-"));
+    try {
+      await cp(migrationsFolder, prefix, { recursive: true });
+      const journalPath = path.join(prefix, "meta", "_journal.json");
+      const journal = JSON.parse(await readFile(journalPath, "utf8")) as {
+        entries: { tag: string }[];
+      };
+      const lastIndex = journal.entries.findIndex(({ tag }) => tag === lastTag);
+      if (lastIndex === -1) throw new Error(`Unknown migration: ${lastTag}`);
+      await writeFile(journalPath, JSON.stringify({ ...journal, entries: journal.entries.slice(0, lastIndex + 1) }));
+      await migrate(db, { migrationsFolder: prefix });
+    } finally {
+      await rm(prefix, { recursive: true, force: true });
+    }
+  }
+
   const tables = async (db: Db) =>
     (await db.execute<{ t: string }>(sql`select table_name as t from information_schema.tables where table_schema = 'public' order by 1`)).rows.map((r) => r.t);
   const applied = async (db: Db) => Number((await db.execute<{ n: string }>(sql`select count(*) as n from drizzle.__drizzle_migrations`)).rows[0]!.n);
@@ -64,17 +81,7 @@ describe.skipIf(!url)("migrations", () => {
 
   it("apply from the previous version (only 0000, the skeleton) without losing its data", async () => {
     const { db } = await emptyDatabase();
-    // A copy of the migrations folder whose journal stops at 0000: the state of dev before T010.
-    const previous = await mkdtemp(path.join(tmpdir(), "pmaa-mig-"));
-    try {
-      await cp(migrationsFolder, previous, { recursive: true });
-      const journalPath = path.join(previous, "meta", "_journal.json");
-      const journal = JSON.parse(await readFile(journalPath, "utf8")) as { entries: unknown[] };
-      await writeFile(journalPath, JSON.stringify({ ...journal, entries: journal.entries.slice(0, 1) }));
-      await migrate(db, { migrationsFolder: previous });
-    } finally {
-      await rm(previous, { recursive: true, force: true });
-    }
+    await applyMigrationsThrough(db, "0000_wakeful_stardust");
     expect(await tables(db)).toEqual(["audit_log", "outbox_messages"]);
     await db.execute(sql`insert into audit_log (actor_id, action, entity_type, entity_id, correlation_id) values ('a', 'x', 'y', 'z', 'c')`);
 
@@ -83,10 +90,11 @@ describe.skipIf(!url)("migrations", () => {
     expect((await db.execute(sql`select * from audit_log`)).rows).toHaveLength(1);
   });
 
-  it("are reversible in dev: the rollback script undoes 0001 and 0002, and migrating again restores them", async () => {
+  it("rolls back 0001 and 0002 in dev, then migrates through the current schema", async () => {
     const { db, pool } = await emptyDatabase();
-    await runMigrations(db);
+    await applyMigrationsThrough(db, "0002_seed_roles");
     const before = await applied(db);
+    expect(before).toBe(3);
 
     await pool.query(await readFile(rollbackFile, "utf8"));
     expect(await tables(db)).toEqual(["audit_log", "outbox_messages"]);
@@ -95,8 +103,10 @@ describe.skipIf(!url)("migrations", () => {
     expect(types.rows).toEqual([]);
 
     await runMigrations(db);
-    expect(await tables(db)).toEqual(expect.arrayContaining(core));
-    expect(await applied(db)).toBe(before);
+    expect(await tables(db)).toEqual(expect.arrayContaining([...core, "certificate_templates"]));
+    expect(await applied(db)).toBeGreaterThan(before);
+    const sequence = await db.execute(sql`select to_regclass('public.certificate_serial_seq') is not null as present`);
+    expect(sequence.rows).toEqual([{ present: true }]);
     expect(await roleKeys(db)).toEqual([...coreRoles].sort());
   });
 });
