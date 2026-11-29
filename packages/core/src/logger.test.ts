@@ -14,14 +14,49 @@ function capture() {
 }
 
 describe("logger", () => {
-  it("never writes names, emails, phones or join links", () => {
-    const { lines, logger } = capture();
-    logger.info({ email: "teacher@example.org", registration: { phone: "+15550100", fullName: "Hala", joinUrl: "https://teams/x" } }, "registered");
-    const out = lines.join("");
-    expect(out).toContain("registered");
-    for (const secret of ["teacher@example.org", "+15550100", "Hala", "https://teams/x"]) expect(out).not.toContain(secret);
-    expect(out).toContain("[redacted]");
+ it("redacts sensitive fields and preserves the correlation ID", () => {
+  const { lines, logger } = capture();
+  const correlationId = "req-logger-test-123";
+
+  logger.info(
+    {
+      correlationId,
+      email: "teacher@example.org",
+      token: "test-confirmation-token",
+      registration: {
+        fullName: "Hala Test",
+        phone: "+962790000001",
+        joinUrl: "https://teams.example.org/private-join",
+      },
+    },
+    "registered",
+  );
+
+  expect(lines).toHaveLength(1);
+
+  const line = lines.join("");
+  expect(JSON.parse(line)).toMatchObject({
+    msg: "registered",
+    correlationId,
+    email: "[redacted]",
+    token: "[redacted]",
+    registration: {
+      fullName: "[redacted]",
+      phone: "[redacted]",
+      joinUrl: "[redacted]",
+    },
   });
+
+  for (const sensitiveValue of [
+    "teacher@example.org",
+    "test-confirmation-token",
+    "Hala Test",
+    "+962790000001",
+    "https://teams.example.org/private-join",
+  ]) {
+    expect(line).not.toContain(sensitiveValue);
+  }
+});
 
   it("creates a new correlation id per request", () => {
     expect(newCorrelationId()).not.toBe(newCorrelationId());

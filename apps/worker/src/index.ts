@@ -19,9 +19,15 @@ const confirmation = confirmationEmailJob(new FakeMailSender());
 
 await boss.start();
 await boss.createQueue(confirmation.name);
-await boss.work<ConfirmationEmailData>(confirmation.name, async (jobs) => {
+type ConfirmationQueueData = ConfirmationEmailData & {
+  correlationId?: string;
+};
+
+await boss.work<ConfirmationQueueData>(confirmation.name, async (jobs) => {
   for (const job of jobs) {
-    await runJob(confirmation, job.data, { store, logger, correlationId: newCorrelationId() });
+    const correlationId = job.data.correlationId ?? newCorrelationId();
+
+    await runJob(confirmation, job.data, { store, logger, correlationId });
   }
 });
 logger.info({ queues: [confirmation.name] }, "worker started");
