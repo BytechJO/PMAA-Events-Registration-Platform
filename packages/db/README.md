@@ -16,6 +16,14 @@ PostgreSQL schema (Drizzle), migrations and the transaction + audit + outbox pat
 3. `pnpm db:migrate` applies it to `DATABASE_URL`.
 4. Add tests in `src/*.int.test.ts` for any new constraint.
 
+## Demo data
+
+Set `APP_BASE_URL` and `DATABASE_URL` before running the commands from the repository root.
+Run `pnpm db:migrate` first if the database is new.
+
+- `pnpm db:seed` adds the demo webinar, workshop, admins, and registrations. Running it again keeps the same demo records.
+- `pnpm db:reset` removes those records from local `pmaa` or `pmaa_test`. The reset rolls back if a demo record is linked to data it would otherwise remove or break.
+
 ## Roll back in dev
 
 Never on staging or production. To undo the core tables (migrations 0001 and 0002):
