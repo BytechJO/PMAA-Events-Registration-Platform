@@ -40,12 +40,25 @@ describe("adminRoute", () => {
     expect(res.headers.get("x-correlation-id")).toBe(body.correlationId);
   });
 
-  it("hides unexpected errors behind a 500 with no details", async () => {
-    const route = adminRoute(["event_admin"], async () => {
+  it("returns a safe 500 with the same correlation ID in the body and header", async () => {
+  const route = adminRoute(
+    ["event_admin"],
+    async () => {
       throw new Error("connection string postgres://user:secret@db");
-    }, as({ userId: "u", grants: [{ role: "super_admin" }] }));
-    const res = await route(req(), ctx());
-    expect(res.status).toBe(500);
-    expect(await res.text()).not.toContain("secret");
+    },
+    as({ userId: "u", grants: [{ role: "super_admin" }] }),
+  );
+
+  const res = await route(req(), ctx());
+  const correlationId = res.headers.get("x-correlation-id");
+  const body = await res.json();
+
+  expect(res.status).toBe(500);
+  expect(correlationId).toBeTruthy();
+  expect(body).toEqual({
+    error: "internal_error",
+    message: "Something went wrong",
+    correlationId,
   });
+});
 });
