@@ -97,6 +97,14 @@ export function publicSampleDataEnabled(source: Record<string, string | undefine
   return localOnlyFlag("PUBLIC_SAMPLE_DATA", source);
 }
 
+/** The registration form preview is available by default on the local dev server. */
+export function registrationPreviewEnabled(source: Record<string, string | undefined> = process.env): boolean {
+  if (source.NODE_ENV === "development" && !source.PUBLIC_SAMPLE_DATA?.trim()) {
+    return !source.APP_BASE_URL || isLocalUrl(source.APP_BASE_URL);
+  }
+  return publicSampleDataEnabled(source);
+}
+
 /** A developer-only switch: false when off, true on localhost, and throws when switched on anywhere else. */
 function localOnlyFlag(name: "ADMIN_DEV_SIGN_IN" | "PUBLIC_SAMPLE_DATA", source: Record<string, string | undefined>): boolean {
   const flag = source[name]?.trim().toLowerCase();
