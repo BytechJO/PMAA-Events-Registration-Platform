@@ -15,6 +15,8 @@
     "test:e2e": "pnpm --filter @pmaa/web test:e2e",
     "db:generate": "pnpm --filter @pmaa/db generate",
     "db:migrate": "pnpm --filter @pmaa/db migrate",
+    "db:seed": "pnpm --filter @pmaa/db seed",
+    "db:reset": "pnpm --filter @pmaa/db reset",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "devDependencies": {
