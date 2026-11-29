@@ -1,3 +1,4 @@
+import type { Db } from "@pmaa/db";
 import { chromium, type Browser } from "playwright";
 import { certificateHtml, type CertificateSample } from "./spike-template";
 
@@ -14,4 +15,28 @@ export async function renderCertificate(browser: Browser, sample: CertificateSam
   } finally {
     await page.close();
   }
+}
+
+export async function renderStoredCertificate(
+  browser: Browser,
+  db: Db,
+  templateId: string,
+  sample: Omit<CertificateSample, "template">,
+): Promise<Buffer> {
+  const template = await db.query.certificateTemplates.findFirst({
+    columns: { version: true, mappingJson: true, templateRef: true },
+    where: (templates, { eq }) => eq(templates.id, templateId),
+  });
+
+  if (!template) throw new Error("Certificate template was not found");
+
+  const signatory = template.mappingJson.signatory;
+  if (typeof signatory !== "string" || !signatory.trim()) {
+    throw new Error("Certificate template needs a signatory");
+  }
+
+  return renderCertificate(browser, {
+    ...sample,
+    template: { version: template.version, signatory, templateRef: template.templateRef },
+  });
 }

@@ -7,7 +7,30 @@ export interface CertificateSample {
   sessionDate: string;
   issueDate: string;
   serial: string;
+  template?: {
+    version: number;
+    signatory: string;
+    templateRef?: string;
+  };
 }
+
+const defaultTemplateRef = "attendance-v1.html";
+
+// Keep published template references stable. Add a new reference for a new design.
+const certificateDesigns = new Map([
+  ["attendance-v1.html", {
+    intro: "Presented to",
+    eventLabel: "For attending the professional development webinar",
+    styles: "",
+  }],
+  ["attendance-v2.html", {
+    intro: "This certificate is proudly presented to",
+    eventLabel: "For attending the live professional development webinar",
+    styles: `
+.recipient { width: 76%; font-size: 39px; }
+.event-title { text-transform: uppercase; }`,
+  }],
+]);
 
 const require = createRequire(import.meta.url);
 const fontPackage = "@fontsource/noto-sans-arabic";
@@ -36,7 +59,14 @@ function escapeHtml(value: string): string {
 }
 
 export function certificateHtml(sample: CertificateSample): string {
+  const design = certificateDesigns.get(sample.template?.templateRef ?? defaultTemplateRef);
+  if (!design) throw new Error("Unknown certificate template reference");
+
   const { lang, dir } = recipientLanguage(sample.attendeeName);
+  const signatory = sample.template?.signatory ?? "Sample signatory";
+  const versionLine = sample.template
+    ? `<br>Template version ${escapeHtml(String(sample.template.version))}`
+    : "";
   return `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -121,7 +151,7 @@ footer {
   color: #493670;
 }
 .signatory { border-top: 1px solid #b59bdd; padding: 7px 34px 0 0; }
-.serial { text-align: right; }
+.serial { text-align: right; }${design.styles}
 </style>
 <main>
   <div class="wave top" aria-hidden="true"></div>
@@ -130,14 +160,14 @@ footer {
   <p class="brand">PMAA<span>Education Group</span></p>
   <h1>CERTIFICATE</h1>
   <p class="subtitle">of Attendance</p>
-  <p class="intro">Presented to</p>
+  <p class="intro">${design.intro}</p>
   <p class="recipient"><bdi lang="${lang}" dir="${dir}">${escapeHtml(sample.attendeeName)}</bdi></p>
-  <p class="event-label">For attending the professional development webinar</p>
+  <p class="event-label">${design.eventLabel}</p>
   <p class="event-title">${escapeHtml(sample.eventTitle)}</p>
   <p class="session-date">${escapeHtml(sample.sessionDate)}</p>
   <footer>
-    <div class="signatory">Sample signatory</div>
-    <div class="serial">Issued ${escapeHtml(sample.issueDate)}<br>Serial ${escapeHtml(sample.serial)}</div>
+    <div class="signatory">${escapeHtml(signatory)}</div>
+    <div class="serial">Issued ${escapeHtml(sample.issueDate)}<br>Serial ${escapeHtml(sample.serial)}${versionLine}</div>
   </footer>
 </main>
 </html>`;

@@ -1,0 +1,227 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`certificate template > matches the rendered HTML for attendance-v1.html 1`] = `
+"<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Certificate of Attendance</title>
+<style>
+@font-face { /* Embedded font */ }
+@font-face { /* Embedded font */ }
+@font-face { /* Embedded font */ }
+@font-face { /* Embedded font */ }
+@font-face { /* Embedded font */ }
+@font-face { /* Embedded font */ }
+@page { size: A4 landscape; margin: 0; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: #2d1950;
+  font: 400 14px/1.45 "Noto Sans Arabic", sans-serif;
+}
+main {
+  width: 297mm;
+  height: 210mm;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  padding: 135px 76px 92px;
+}
+.wave {
+  position: absolute;
+  inset-inline: -10%;
+  height: 238px;
+  background: linear-gradient(108deg, #34165b, #5a2f94 68%, #8b5db9);
+  z-index: -1;
+}
+.top { top: -117px; border-radius: 0 0 55% 42%; transform: rotate(-2deg); }
+.bottom { bottom: -156px; border-radius: 53% 48% 0 0; transform: rotate(2deg); }
+.brand { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: .03em; }
+.brand span { display: block; font-size: 12px; font-weight: 400; letter-spacing: .12em; }
+h1 { font-size: 58px; line-height: 1; letter-spacing: .16em; margin: 16px 0 0; }
+.subtitle, .intro { font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
+.subtitle { margin: 14px 0 30px; font-size: 20px; }
+.intro { margin: 0; font-size: 15px; }
+.medal {
+  position: absolute;
+  right: 76px;
+  top: 150px;
+  width: 142px;
+  height: 142px;
+  border: 11px solid #f9dc87;
+  border-radius: 50%;
+  background: #ffcf59;
+  box-shadow: inset 0 0 0 8px #e6ac2e;
+}
+.medal::after {
+  content: "";
+  position: absolute;
+  width: 65px;
+  height: 43px;
+  top: 116px;
+  left: 27px;
+  background: #e6ac2e;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 65%, 0 100%);
+}
+.recipient {
+  display: flex;
+  align-items: center;
+  width: 74%;
+  min-height: 112px;
+  margin: 6px 0 20px;
+  padding: 4px 0;
+  color: #231b33;
+  border-bottom: 1px solid #b59bdd;
+  font-size: 37px;
+  line-height: 1.25;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.event-label { margin: 0; font-weight: 700; }
+.event-title { margin: 3px 0 1px; font-size: 23px; font-weight: 700; }
+.session-date { margin: 0; }
+footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  margin-top: auto;
+  color: #493670;
+}
+.signatory { border-top: 1px solid #b59bdd; padding: 7px 34px 0 0; }
+.serial { text-align: right; }
+</style>
+<main>
+  <div class="wave top" aria-hidden="true"></div>
+  <div class="wave bottom" aria-hidden="true"></div>
+  <div class="medal" aria-hidden="true"></div>
+  <p class="brand">PMAA<span>Education Group</span></p>
+  <h1>CERTIFICATE</h1>
+  <p class="subtitle">of Attendance</p>
+  <p class="intro">Presented to</p>
+  <p class="recipient"><bdi lang="ar" dir="rtl">ليلى أحمد الخطيب</bdi></p>
+  <p class="event-label">For attending the professional development webinar</p>
+  <p class="event-title">Sample webinar</p>
+  <p class="session-date">14 March 2027</p>
+  <footer>
+    <div class="signatory">Sample signatory</div>
+    <div class="serial">Issued 15 March 2027<br>Serial PMAA-2027-000214<br>Template version 2</div>
+  </footer>
+</main>
+</html>"
+`;
+
+exports[`certificate template > matches the rendered HTML for attendance-v2.html 1`] = `
+"<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Certificate of Attendance</title>
+<style>
+@font-face { /* Embedded font */ }
+@font-face { /* Embedded font */ }
+@font-face { /* Embedded font */ }
+@font-face { /* Embedded font */ }
+@font-face { /* Embedded font */ }
+@font-face { /* Embedded font */ }
+@page { size: A4 landscape; margin: 0; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: #2d1950;
+  font: 400 14px/1.45 "Noto Sans Arabic", sans-serif;
+}
+main {
+  width: 297mm;
+  height: 210mm;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  padding: 135px 76px 92px;
+}
+.wave {
+  position: absolute;
+  inset-inline: -10%;
+  height: 238px;
+  background: linear-gradient(108deg, #34165b, #5a2f94 68%, #8b5db9);
+  z-index: -1;
+}
+.top { top: -117px; border-radius: 0 0 55% 42%; transform: rotate(-2deg); }
+.bottom { bottom: -156px; border-radius: 53% 48% 0 0; transform: rotate(2deg); }
+.brand { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: .03em; }
+.brand span { display: block; font-size: 12px; font-weight: 400; letter-spacing: .12em; }
+h1 { font-size: 58px; line-height: 1; letter-spacing: .16em; margin: 16px 0 0; }
+.subtitle, .intro { font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
+.subtitle { margin: 14px 0 30px; font-size: 20px; }
+.intro { margin: 0; font-size: 15px; }
+.medal {
+  position: absolute;
+  right: 76px;
+  top: 150px;
+  width: 142px;
+  height: 142px;
+  border: 11px solid #f9dc87;
+  border-radius: 50%;
+  background: #ffcf59;
+  box-shadow: inset 0 0 0 8px #e6ac2e;
+}
+.medal::after {
+  content: "";
+  position: absolute;
+  width: 65px;
+  height: 43px;
+  top: 116px;
+  left: 27px;
+  background: #e6ac2e;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 65%, 0 100%);
+}
+.recipient {
+  display: flex;
+  align-items: center;
+  width: 74%;
+  min-height: 112px;
+  margin: 6px 0 20px;
+  padding: 4px 0;
+  color: #231b33;
+  border-bottom: 1px solid #b59bdd;
+  font-size: 37px;
+  line-height: 1.25;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.event-label { margin: 0; font-weight: 700; }
+.event-title { margin: 3px 0 1px; font-size: 23px; font-weight: 700; }
+.session-date { margin: 0; }
+footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  margin-top: auto;
+  color: #493670;
+}
+.signatory { border-top: 1px solid #b59bdd; padding: 7px 34px 0 0; }
+.serial { text-align: right; }
+.recipient { width: 76%; font-size: 39px; }
+.event-title { text-transform: uppercase; }
+</style>
+<main>
+  <div class="wave top" aria-hidden="true"></div>
+  <div class="wave bottom" aria-hidden="true"></div>
+  <div class="medal" aria-hidden="true"></div>
+  <p class="brand">PMAA<span>Education Group</span></p>
+  <h1>CERTIFICATE</h1>
+  <p class="subtitle">of Attendance</p>
+  <p class="intro">This certificate is proudly presented to</p>
+  <p class="recipient"><bdi lang="ar" dir="rtl">ليلى أحمد الخطيب</bdi></p>
+  <p class="event-label">For attending the live professional development webinar</p>
+  <p class="event-title">Sample webinar</p>
+  <p class="session-date">14 March 2027</p>
+  <footer>
+    <div class="signatory">Sample signatory</div>
+    <div class="serial">Issued 15 March 2027<br>Serial PMAA-2027-000214<br>Template version 2</div>
+  </footer>
+</main>
+</html>"
+`;

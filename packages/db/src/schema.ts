@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, jsonb, pgEnum, pgTable, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, jsonb, pgEnum, pgSequence, pgTable, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 /*
  * Database schema (spec §12). Times are stored in UTC (timestamptz) and shown in the session's zone.
@@ -319,6 +319,34 @@ export const auditLog = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("audit_log_entity_idx").on(t.entityType, t.entityId)],
+);
+
+/* ---------- Certificate templates (spec §12, §17.1) ---------- */
+
+export const certificateSerialSequence = pgSequence("certificate_serial_seq", {
+  startWith: 1,
+  increment: 1,
+  cycle: false,
+});
+
+export const certificateTemplates = pgTable(
+  "certificate_templates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    version: integer("version").notNull(),
+    templateRef: text("template_ref").notNull(),
+    mappingJson: jsonb("mapping_json")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    active: boolean("active").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("certificate_templates_name_version_uq").on(t.name, t.version),
+    check("certificate_templates_version_positive", sql`${t.version} > 0`),
+  ],
 );
 
 /* ---------- Row types for the services ---------- */

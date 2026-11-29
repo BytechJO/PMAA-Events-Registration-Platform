@@ -300,6 +300,9 @@ importers:
       '@pmaa/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@pmaa/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@pmaa/integrations':
         specifier: workspace:*
         version: link:../../packages/integrations
