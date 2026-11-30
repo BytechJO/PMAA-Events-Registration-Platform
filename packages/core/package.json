@@ -6,7 +6,8 @@
   "description": "Shared domain rules and patterns: env validation, roles, idempotency keys, audit entries, logging.",
   "exports": {
     ".": "./src/index.ts",
-    "./online-registration": "./src/online-registration.ts"
+    "./online-registration": "./src/online-registration.ts",
+    "./workshop-registration": "./src/workshop-registration.ts"
   },
   "scripts": {
     "lint": "eslint .",

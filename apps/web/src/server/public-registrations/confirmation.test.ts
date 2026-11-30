@@ -6,6 +6,7 @@ import {
   getConfirmationSource,
   isWellFormedToken,
   publicBaseUrl,
+  previewConfirmationToken,
   sampleSource,
 } from "./confirmation";
 import { sampleConfirmations } from "./samples";
@@ -54,6 +55,29 @@ describe("which source is used", () => {
     vi.stubEnv("PUBLIC_SAMPLE_DATA", "");
     expect(getConfirmationSource()).toBe(emptySource);
     expect(await findConfirmation("sample-confirmed", slug)).toBeNull();
+  });
+});
+
+describe("online registration preview", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("reads the selected fixture and keeps the preview local", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("APP_BASE_URL", "http://localhost:3000");
+    vi.stubEnv("PUBLIC_SAMPLE_DATA", "");
+    vi.stubEnv("PMAA_PUBLIC_EVENT_FIXTURE", "1");
+    const fixtureTime = Date.UTC(2027, 2, 7, 10);
+    const token = previewConfirmationToken(slug, "demo-open", fixtureTime);
+
+    expect(await findConfirmation(token, slug)).toMatchObject({
+      preview: true, status: "submitted", email: "preview@example.invalid", event: { slug },
+      session: { startsAt: new Date("2027-03-14T12:00:00Z"), timeZone: "Asia/Amman" },
+    });
+    expect(await findConfirmation(token, "another-event")).toBeNull();
+    expect(await findConfirmation(previewConfirmationToken(slug, "demo-workshop", fixtureTime), slug)).toBeNull();
+    expect(await findConfirmation(previewConfirmationToken(slug, "demo-full", fixtureTime), slug)).toBeNull();
+    vi.stubEnv("APP_BASE_URL", "https://staging.example.org");
+    expect(await findConfirmation(token, slug)).toBeNull();
   });
 });
 

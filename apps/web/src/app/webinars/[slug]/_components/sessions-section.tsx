@@ -94,10 +94,12 @@ function SessionCard({
     .formatToParts(start)
     .find(({ type }) => type === "timeZoneName")?.value;
 
+  const inPerson = session.type === "in_person";
+
   return (
     <li
       className={`relative min-w-0 px-[clamp(.35rem,2.5vw,1.875rem)] ${
-        index > 0 ? "border-l border-[#d9bde9]" : ""
+        index > 0 ? "sm:border-l sm:border-[#d9bde9]" : ""
       } ${theme.accent}`}
     >
       <div className="flex items-center justify-center gap-[clamp(.22rem,1.35vw,1rem)]">
@@ -139,12 +141,16 @@ function SessionCard({
             )}
           </span>
         </p>
+        <p className="mt-2 text-center text-[clamp(.625rem,1.3vw,.875rem)] font-semibold">
+          {inPerson ? "In person" : "Online"}
+        </p>
+        {inPerson && <p className="mt-1 text-center text-xs">{session.venueName}</p>}
         <p className="sr-only">{labels[availability]}</p>
         {availability === "open" && (
           <a
             className={`absolute inset-1 rounded-lg ${theme.hover}`}
             href={`/webinars/${encodeURIComponent(slug)}/register?session=${encodeURIComponent(session.id)}`}
-            aria-label={`Register for this session on ${date}`}
+            aria-label={inPerson ? `Request a place for the in-person session on ${date}` : `Register for this session on ${date}`}
           />
         )}
       </div>
@@ -168,7 +174,7 @@ export function SessionsSection({ event }: { event: PublicEvent }) {
       </h2>
 
       {event.sessions.length ? (
-        <ul className="grid min-h-0 grid-flow-col auto-cols-fr rounded-[clamp(.7rem,2.25vw,2rem)] border border-[#6532a0] bg-white pt-[clamp(1.55rem,3vw,2.6rem)] pb-[clamp(.7rem,3.25vw,2rem)]">
+        <ul className="grid min-h-0 grid-cols-2 gap-y-4 sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none rounded-[clamp(.7rem,2.25vw,2rem)] border border-[#6532a0] bg-white pt-[clamp(1.55rem,3vw,2.6rem)] pb-[clamp(.7rem,3.25vw,2rem)]">
           {event.sessions.map((session, index) => (
             <SessionCard
               key={session.id}
