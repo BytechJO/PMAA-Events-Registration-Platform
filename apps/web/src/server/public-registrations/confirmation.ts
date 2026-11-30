@@ -1,5 +1,5 @@
 import { publicSampleDataEnabled, registrationPreviewEnabled } from "@pmaa/core";
-import { getPublicEvent } from "@/server/public-events";
+import { getRegistrationPreviewEvent } from "@/server/public-events";
 import { formatSessionWhen, formatTimeRange, formatZone } from "./format";
 import type { CalendarEvent } from "./ics";
 import { sampleConfirmations } from "./samples";
@@ -71,7 +71,7 @@ const previewSource: ConfirmationSource = {
     if (!Number.isSafeInteger(fixtureTime) || fixtureTime < 0 || fixtureTime > Date.UTC(2100, 0, 1)) return null;
     if (previewConfirmationToken(slug, sessionId, fixtureTime) !== token) return null;
 
-    const event = getPublicEvent(slug, fixtureTime);
+    const event = await getRegistrationPreviewEvent(slug, fixtureTime);
     const session = event?.sessions.find(
       ({ id, type, availability }) => id === sessionId && type === "online" && availability === "open",
     );

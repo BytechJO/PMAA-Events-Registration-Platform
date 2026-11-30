@@ -10,9 +10,9 @@ type Session = {
   startsAt: string;
   endsAt: string;
   timeZone: string;
-  registrationOpensAt: string;
-  registrationClosesAt: string;
-  seatsRemaining: number;
+  registrationOpensAt: string | null;
+  registrationClosesAt: string | null;
+  seatsRemaining: number | null;
 } & (
   | { type: "online" }
   | {
@@ -75,7 +75,7 @@ export function toPublicEvent(event: Event, now: number) {
         startsAt: session.startsAt,
         endsAt: session.endsAt,
         timeZone: session.timeZone,
-        availability: availability(session, now),
+        availability: event.status === "closed" ? "closed" as const : availability(session, now),
         ...(session.type === "in_person"
           ? {
               type: session.type,
@@ -185,8 +185,8 @@ export async function hasPublicEvent(slug: string): Promise<boolean> {
   return saved ? isPublicStatus(saved.status) : getPublicEventFixture(slug, Date.now()) !== null;
 }
 
-export async function getRegistrationPreviewEvent(slug: string) {
-  const fixture = getPublicEventFixture(slug, Date.now());
+export async function getRegistrationPreviewEvent(slug: string, now = Date.now()) {
+  const fixture = getPublicEventFixture(slug, now);
   return fixture && !(await readSavedEventStatus(slug)) ? fixture : null;
 }
 
@@ -234,6 +234,8 @@ export async function loadPublicEvent(slug: string, now = Date.now(), connect = 
         recordingNote: "",
         sessions: sessions.filter(validSession).map((session) => ({
           id: session.id,
+          // The existing database read model only supplies webinar session fields.
+          type: "online",
           status: "published",
           startsAt: session.startsAt.toISOString(),
           endsAt: session.endsAt.toISOString(),

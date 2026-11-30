@@ -5,7 +5,7 @@ import {
   registrationPreviewEnabled,
 } from "@pmaa/core";
 import { validateOnlineRegistration } from "@pmaa/core/online-registration";
-import { getPublicEvent } from "@/server/public-events";
+import { getRegistrationPreviewEvent } from "@/server/public-events";
 import { previewConfirmationToken } from "@/server/public-registrations/confirmation";
 
 export async function POST(
@@ -18,7 +18,7 @@ export async function POST(
   try {
     const { slug } = await context.params;
     const now = Date.now();
-    const event = registrationPreviewEnabled() ? getPublicEvent(slug, now) : null;
+    const event = registrationPreviewEnabled() ? await getRegistrationPreviewEvent(slug, now) : null;
     if (!event) throw new NotFoundError("Registration preview is unavailable.");
 
     const input: unknown = await request.json().catch(() => null);

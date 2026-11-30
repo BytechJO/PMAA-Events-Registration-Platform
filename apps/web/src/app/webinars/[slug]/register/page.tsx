@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { registrationPreviewEnabled } from "@pmaa/core";
 import { getRegistrationCountries } from "@pmaa/core/online-registration";
 import { Suspense } from "react";
-import { getPublicEvent } from "@/server/public-events";
+import { loadPublicEvent } from "@/server/public-events";
 import { formatSessionWhen } from "@/server/public-registrations/format";
 import { RegistrationForm } from "./registration-form";
 import { WorkshopRegistrationForm } from "./workshop-registration-form";
@@ -28,7 +28,7 @@ async function Registration({ params, searchParams }: Props) {
   const { session: selected } = await searchParams;
   const openSessions = event.sessions.filter(({ availability }) => availability === "open");
   const selectedSession = openSessions.find(({ id }) => id === selected);
-  const isPreview = registrationPreviewEnabled();
+  const isPreview = preview && registrationPreviewEnabled();
   const hasOpenWorkshop = openSessions.some(({ type }) => type === "in_person");
   const sessions = openSessions
     .filter(({ type }) => type === "online")
