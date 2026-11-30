@@ -90,6 +90,24 @@ describe.skipIf(!url)("migrations", () => {
     expect((await db.execute(sql`select * from audit_log`)).rows).toHaveLength(1);
   });
 
+  it("adds event editor defaults to an existing event when upgrading from 0003", async () => {
+    const { db } = await emptyDatabase();
+    await applyMigrationsThrough(db, "0003_certificate_templates_and_serial_sequence");
+    await db.execute(sql`
+      insert into events (title, slug, type, program, banner_url)
+      values ('Existing event', 'existing-event', 'online', 'Teaching', 'https://example.org/banner.png')
+    `);
+    await runMigrations(db);
+    const result = await db.execute(sql`
+      select title, program, banner_url, learning_outcomes, reminder_offsets_hours
+      from events where slug = 'existing-event'
+    `);
+    expect(result.rows).toEqual([{
+      title: "Existing event", program: "Teaching", banner_url: "https://example.org/banner.png",
+      learning_outcomes: [], reminder_offsets_hours: [24, 1],
+    }]);
+  });
+
   it("rolls back 0001 and 0002 in dev, then migrates through the current schema", async () => {
     const { db, pool } = await emptyDatabase();
     await applyMigrationsThrough(db, "0002_seed_roles");

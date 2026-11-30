@@ -21,8 +21,9 @@ type Props = PageProps<"/webinars/[slug]/register">;
 async function Registration({ params, searchParams }: Props) {
   await connection();
   const { slug } = await params;
-  const event = getPublicEvent(slug);
-  if (!event) notFound();
+  const result = await loadPublicEvent(slug);
+  if (!result) notFound();
+  const { event, preview } = result;
 
   const { session: selected } = await searchParams;
   const openSessions = event.sessions.filter(({ availability }) => availability === "open");

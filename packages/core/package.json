@@ -8,6 +8,8 @@
     ".": "./src/index.ts",
     "./online-registration": "./src/online-registration.ts",
     "./workshop-registration": "./src/workshop-registration.ts"
+    "./event-draft": "./src/event-draft.ts",
+    "./online-registration": "./src/online-registration.ts"
   },
   "scripts": {
     "lint": "eslint .",

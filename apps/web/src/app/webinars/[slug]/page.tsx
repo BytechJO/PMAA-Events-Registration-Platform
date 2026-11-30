@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { getPublicEvent } from "@/server/public-events";
+import { loadPublicEvent } from "@/server/public-events";
 import { BenefitsSection } from "./_components/benefits-section";
 import { CertificateSection } from "./_components/certificate-section";
 import { HeroSection } from "./_components/hero-section";
@@ -21,18 +21,19 @@ export const metadata: Metadata = {
 async function Webinar({ params }: PageProps<"/webinars/[slug]">) {
   const { slug } = await params;
   await connection();
-  const event = getPublicEvent(slug);
-  if (!event) notFound();
+  const result = await loadPublicEvent(slug);
+  if (!result) notFound();
+  const { event, preview } = result;
 
   return (
     <div className={styles.page}>
       <main>
         <HeroSection event={event} />
-        <SessionsSection event={event} />
-        <LearningSection event={event} />
+        <SessionsSection event={event} canRegister={preview} />
+        {event.learningOutcomes.length > 0 && <LearningSection event={event} />}
         <div className={`${styles.wrap} ${styles.promos}`}>
           <CertificateSection event={event} />
-          <RegistrationSection event={event} />
+          <RegistrationSection event={event} canRegister={preview} />
         </div>
         <div className="relative mx-auto my-[.85rem] w-[calc(100%-1.5rem)] lg:w-[min(calc(100%-1.5rem),91%)]">
           <BenefitsSection />

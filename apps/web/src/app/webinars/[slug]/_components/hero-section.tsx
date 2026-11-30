@@ -19,7 +19,7 @@ export function HeroSection({ event }: { event: PublicEvent }) {
         />
         <p className={styles.tag}>
           <Image src="/liveicon.png" alt="" width={57} height={43} />
-          <span>Live webinar sessions for teachers</span>
+          <span>{event.program ?? "Live webinar sessions for teachers"}</span>
         </p>
         <h1 id="webinar-title">
           {titleParts.length === 2 ? (

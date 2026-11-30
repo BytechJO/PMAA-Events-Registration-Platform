@@ -59,11 +59,13 @@ function SessionCard({
   slug,
   number,
   index,
+  canRegister,
 }: {
   session: PublicEvent["sessions"][number];
   slug: string;
   number: number;
   index: number;
+  canRegister: boolean;
 }) {
   const theme = sessionThemes[index % sessionThemes.length];
   const start = new Date(session.startsAt);
@@ -146,7 +148,7 @@ function SessionCard({
         </p>
         {inPerson && <p className="mt-1 text-center text-xs">{session.venueName}</p>}
         <p className="sr-only">{labels[availability]}</p>
-        {availability === "open" && (
+        {canRegister && availability === "open" && (
           <a
             className={`absolute inset-1 rounded-lg ${theme.hover}`}
             href={`/webinars/${encodeURIComponent(slug)}/register?session=${encodeURIComponent(session.id)}`}
@@ -158,7 +160,7 @@ function SessionCard({
   );
 }
 
-export function SessionsSection({ event }: { event: PublicEvent }) {
+export function SessionsSection({ event, canRegister }: { event: PublicEvent; canRegister: boolean }) {
   return (
     <section
       className="relative mx-auto -mt-[.7rem] w-[calc(100%-1.5rem)] lg:-mt-8 lg:w-[min(calc(100%-1.5rem),91%)]"
@@ -170,7 +172,7 @@ export function SessionsSection({ event }: { event: PublicEvent }) {
         tabIndex={-1}
       >
         {event.sessions.length === 3 ? "Three live sessions" : "Live sessions"}
-        {" — choose what works for you!"}
+        {canRegister && " — choose what works for you!"}
       </h2>
 
       {event.sessions.length ? (
@@ -182,6 +184,7 @@ export function SessionsSection({ event }: { event: PublicEvent }) {
               slug={event.slug}
               number={index + 1}
               index={index}
+              canRegister={canRegister}
             />
           ))}
         </ul>

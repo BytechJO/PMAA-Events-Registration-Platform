@@ -83,6 +83,8 @@ export const events = pgTable(
     description: text("description").notNull().default(""),
     program: text("program"),
     bannerUrl: text("banner_url"),
+    learningOutcomes: text("learning_outcomes").array().notNull().default(sql`ARRAY[]::text[]`),
+    reminderOffsetsHours: integer("reminder_offsets_hours").array().notNull().default(sql`ARRAY[24, 1]::integer[]`),
     status: eventStatus("status").notNull().default("draft"),
     certificateRule: certificateRule("certificate_rule").notNull().default("attended"),
     /** Share of the session a teacher must attend for the "attended" rule (doc 08 event editor; default 50%). */

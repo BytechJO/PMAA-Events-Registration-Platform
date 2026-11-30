@@ -1,6 +1,7 @@
 import { publicEventFixtureEnabled } from "@pmaa/core";
-
-type EventStatus = "published" | "draft" | "archived";
+import { eventSlugSchema } from "@pmaa/core/event-draft";
+import { listPublicEventSessions, type EventStatus } from "@pmaa/db/runtime";
+import { getDb } from "./db";
 type Availability = "open" | "full" | "closed";
 
 type Session = {
@@ -27,6 +28,8 @@ type Event = {
   status: EventStatus;
   title: string;
   intro: string;
+  program?: string | null;
+  bannerUrl?: string | null;
   learningOutcomes: string[];
   certificateNote: string;
   liveQANote: string;
@@ -36,23 +39,30 @@ type Event = {
 
 function availability(session: Session, now: number): Availability {
   if (
-    now < Date.parse(session.registrationOpensAt) ||
-    now >= Date.parse(session.registrationClosesAt) ||
+    (session.registrationOpensAt !== null && now < Date.parse(session.registrationOpensAt)) ||
+    (session.registrationClosesAt !== null && now >= Date.parse(session.registrationClosesAt)) ||
     now >= Date.parse(session.startsAt)
   )
     return "closed";
 
-  return session.seatsRemaining > 0 ? "open" : "full";
+  return session.seatsRemaining === null || session.seatsRemaining > 0 ? "open" : "full";
 }
 
-/** Keep this allowlist at the public boundary when T014 replaces the fixture. */
+function isPublicStatus(status: EventStatus): status is "published" | "closed" {
+  return status === "published" || status === "closed";
+}
+
+/** Allowlist of fields visible on the public page and API. */
 export function toPublicEvent(event: Event, now: number) {
-  if (event.status !== "published") return null;
+  if (!isPublicStatus(event.status)) return null;
 
   return {
     slug: event.slug,
     title: event.title,
+    status: event.status,
     intro: event.intro,
+    program: event.program ?? null,
+    bannerUrl: event.bannerUrl ?? null,
     learningOutcomes: event.learningOutcomes,
     certificateNote: event.certificateNote,
     liveQANote: event.liveQANote,
@@ -83,8 +93,8 @@ export type PublicEvent = NonNullable<ReturnType<typeof toPublicEvent>>;
 const demoSlug = "creating-engaging-digital-content";
 const day = 24 * 60 * 60 * 1000;
 
-/** Temporary source for T020. Dates roll forward so the demo stays usable. */
-export function getPublicEvent(slug: string, now = Date.now()) {
+/** Optional local fixture for the existing registration preview. */
+function getPublicEventFixture(slug: string, now: number) {
   if (!publicEventFixtureEnabled()) return null;
   if (slug !== demoSlug && slug !== "draft-webinar") return null;
 
@@ -155,4 +165,90 @@ export function getPublicEvent(slug: string, now = Date.now()) {
     },
     now,
   );
+}
+
+function publicDb() {
+  // A local fixture remains available for preview setups without PostgreSQL.
+  return process.env.DATABASE_URL || !publicEventFixtureEnabled() ? getDb() : null;
+}
+
+function readSavedEventStatus(slug: string) {
+  return publicDb()?.query.events.findFirst({
+    columns: { status: true },
+    where: (event, { eq }) => eq(event.slug, slug),
+  });
+}
+
+export async function hasPublicEvent(slug: string): Promise<boolean> {
+  if (!eventSlugSchema.safeParse(slug).success) return false;
+  const saved = await readSavedEventStatus(slug);
+  return saved ? isPublicStatus(saved.status) : getPublicEventFixture(slug, Date.now()) !== null;
+}
+
+export async function getRegistrationPreviewEvent(slug: string) {
+  const fixture = getPublicEventFixture(slug, Date.now());
+  return fixture && !(await readSavedEventStatus(slug)) ? fixture : null;
+}
+
+function validSession(session: { startsAt: Date; endsAt: Date; timeZone: string }) {
+  if (!Number.isFinite(session.startsAt.valueOf()) || !Number.isFinite(session.endsAt.valueOf())) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: session.timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function publicBannerUrl(value: string | null) {
+  const url = value ? URL.parse(value) : null;
+  return url && (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password
+    ? url.href
+    : null;
+}
+
+export async function loadPublicEvent(slug: string, now = Date.now(), connect = publicDb) {
+  if (!eventSlugSchema.safeParse(slug).success) return null;
+  const db = connect();
+  if (db) {
+    const row = await db.query.events.findFirst({
+      columns: {
+        id: true, status: true, slug: true, title: true, description: true,
+        program: true, bannerUrl: true, learningOutcomes: true,
+      },
+      where: (event, { eq }) => eq(event.slug, slug),
+    });
+    if (row) {
+      if (!isPublicStatus(row.status)) return null;
+      const sessions = await listPublicEventSessions(db, row.id);
+      const event = toPublicEvent({
+        slug: row.slug,
+        status: row.status,
+        title: row.title,
+        intro: row.description,
+        program: row.program,
+        bannerUrl: publicBannerUrl(row.bannerUrl),
+        learningOutcomes: row.learningOutcomes,
+        certificateNote: "Certificates are issued according to the event’s eligibility policy.",
+        liveQANote: "",
+        recordingNote: "",
+        sessions: sessions.filter(validSession).map((session) => ({
+          id: session.id,
+          status: "published",
+          startsAt: session.startsAt.toISOString(),
+          endsAt: session.endsAt.toISOString(),
+          timeZone: session.timeZone,
+          registrationOpensAt: session.registrationOpensAt && Number.isFinite(session.registrationOpensAt.valueOf())
+            ? session.registrationOpensAt.toISOString() : null,
+          registrationClosesAt: session.registrationClosesAt && Number.isFinite(session.registrationClosesAt.valueOf())
+            ? session.registrationClosesAt.toISOString() : null,
+          seatsRemaining: session.capacity === null ? null : Math.max(0, session.capacity - session.occupied),
+        })),
+      }, now);
+      return event ? { event, preview: false } : null;
+    }
+  }
+
+  const event = getPublicEventFixture(slug, now);
+  return event ? { event, preview: true } : null;
 }
