@@ -52,7 +52,8 @@ async function Registration({ params, searchParams }: Props) {
   const workshop = isPreview && selectedSession?.type === "in_person" ? selectedSession : null;
 
   let prompt = "No sessions are open for registration.";
-  if (!isPreview) prompt = "Registration is currently unavailable.";
+  if (event.status === "closed") prompt = "Registration closed.";
+  else if (!isPreview) prompt = "Registration is currently unavailable.";
   else if (selected !== undefined) prompt = "This session is unavailable. Choose another session to register.";
   else if (hasOpenWorkshop) prompt = "Choose a session to open its registration form.";
 
