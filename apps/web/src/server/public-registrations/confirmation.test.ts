@@ -64,7 +64,9 @@ describe("online registration preview", () => {
   it("reads the selected fixture and keeps the preview local", async () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("APP_BASE_URL", "http://localhost:3000");
-    vi.stubEnv("PUBLIC_SAMPLE_DATA", "");
+    // Exercise the fixture-only mode even when CI provides a database URL.
+    vi.stubEnv("DATABASE_URL", undefined);
+    vi.stubEnv("PUBLIC_SAMPLE_DATA", undefined);
     vi.stubEnv("PMAA_PUBLIC_EVENT_FIXTURE", "1");
     const fixtureTime = Date.UTC(2027, 2, 7, 10);
     const token = previewConfirmationToken(slug, "demo-open", fixtureTime);
