@@ -1,11 +1,11 @@
-import { getPublicEvent } from "@/server/public-events";
+import { loadPublicEvent } from "@/server/public-events";
 
 export async function GET(_request: Request, { params }: RouteContext<"/api/public/events/[slug]">) {
   const { slug } = await params;
-  const event = getPublicEvent(slug);
+  const result = await loadPublicEvent(slug);
   const headers = { "Cache-Control": "no-store" };
 
-  return event
-    ? Response.json(event, { headers })
+  return result
+    ? Response.json(result.event, { headers })
     : Response.json({ error: "not_found" }, { status: 404, headers });
 }

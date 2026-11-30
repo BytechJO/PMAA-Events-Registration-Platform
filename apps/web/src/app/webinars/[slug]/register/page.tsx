@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { registrationPreviewEnabled } from "@pmaa/core";
 import { getRegistrationCountries } from "@pmaa/core/online-registration";
 import { Suspense } from "react";
-import { getPublicEvent } from "@/server/public-events";
+import { loadPublicEvent } from "@/server/public-events";
 import { RegistrationForm } from "./registration-form";
 
 export const metadata: Metadata = {
@@ -19,8 +19,9 @@ type Props = PageProps<"/webinars/[slug]/register">;
 async function Registration({ params, searchParams }: Props) {
   await connection();
   const { slug } = await params;
-  const event = getPublicEvent(slug);
-  if (!event) notFound();
+  const result = await loadPublicEvent(slug);
+  if (!result) notFound();
+  const { event, preview } = result;
 
   const { session: selected } = await searchParams;
   const sessions = event.sessions
@@ -59,7 +60,7 @@ async function Registration({ params, searchParams }: Props) {
             {event.intro}
           </p>
         </div>
-        {sessions.length && registrationPreviewEnabled() ? (
+        {sessions.length && preview && registrationPreviewEnabled() ? (
           <RegistrationForm
             endpoint={
               "/api/public/events/" + encodeURIComponent(slug) + "/register"
@@ -71,9 +72,11 @@ async function Registration({ params, searchParams }: Props) {
         ) : (
           <div className="px-5 sm:px-0">
             <p>
-              {sessions.length
-                ? "Registration is currently unavailable."
-                : "No webinar sessions are open for registration."}
+              {event.status === "closed"
+                ? "Registration closed."
+                : sessions.length
+                  ? "Registration is currently unavailable."
+                  : "No webinar sessions are open for registration."}
             </p>
             <Link
               href={eventHref}

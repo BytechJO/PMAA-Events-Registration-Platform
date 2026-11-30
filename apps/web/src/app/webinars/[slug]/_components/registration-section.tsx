@@ -1,10 +1,17 @@
 import Image from "next/image";
 import type { PublicEvent } from "@/server/public-events";
 
-export function RegistrationSection({ event }: { event: PublicEvent }) {
-  const hasOpenSession = event.sessions.some(
-    ({ availability }) => availability === "open",
-  );
+export function RegistrationSection({ event, canRegister }: { event: PublicEvent; canRegister: boolean }) {
+  const hasOpenSession = event.sessions.some(({ availability }) => availability === "open");
+  if (event.status === "closed" || !canRegister) {
+    return (
+      <section className="rounded-2xl bg-[#3d1168] p-5 text-white" aria-labelledby="register-title">
+        <h2 id="register-title" className="font-bold">
+          {event.status === "closed" ? "Registration closed" : "Registration is currently unavailable"}
+        </h2>
+      </section>
+    );
+  }
 
   return (
     <section

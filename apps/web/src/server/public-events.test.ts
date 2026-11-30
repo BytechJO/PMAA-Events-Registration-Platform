@@ -26,7 +26,7 @@ const event = {
 };
 
 describe("FR-002 public event", () => {
-  it.each(["draft", "archived"] as const)("hides %s events", (status) => {
+  it.each(["draft", "archived", "cancelled"] as const)("hides %s events", (status) => {
     expect(toPublicEvent({ ...event, status }, Date.now())).toBeNull();
   });
 
@@ -41,6 +41,11 @@ describe("FR-002 public event", () => {
       availability: "open",
     }]);
     expect(result).not.toHaveProperty("privateEmail");
+  });
+
+  it("forces every visible session closed when the event is closed", () => {
+    const result = toPublicEvent({ ...event, status: "closed" }, Date.parse(session.registrationOpensAt));
+    expect(result).toMatchObject({ status: "closed", sessions: [{ availability: "closed" }] });
   });
 
   it.each([
