@@ -28,10 +28,11 @@ export default defineConfig({
     env: {
       PMAA_PUBLIC_EVENT_FIXTURE: "1",
       APP_BASE_URL: `http://localhost:${port}`,
+      ...(process.env.TEST_DATABASE_URL ? { DATABASE_URL: process.env.TEST_DATABASE_URL } : {}),
       ADMIN_DEV_SIGN_IN: "true",
       PUBLIC_SAMPLE_DATA: "true",
     },
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env.CI && !process.env.TEST_DATABASE_URL,
     timeout: 120_000,
   },
 });

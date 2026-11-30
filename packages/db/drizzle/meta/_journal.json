@@ -29,6 +29,13 @@
       "when": 1795943719851,
       "tag": "0003_certificate_templates_and_serial_sequence",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796021301335,
+      "tag": "0004_event_editor_details",
+      "breakpoints": true
     }
   ]
 }

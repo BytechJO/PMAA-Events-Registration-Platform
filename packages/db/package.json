@@ -5,7 +5,8 @@
   "type": "module",
   "description": "PostgreSQL schema (Drizzle), migrations and the transaction + outbox + audit pattern.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./runtime": "./src/runtime.ts"
   },
   "scripts": {
     "lint": "eslint .",

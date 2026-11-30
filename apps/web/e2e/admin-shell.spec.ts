@@ -32,7 +32,7 @@ test("an anonymous visitor sees the sign-in screen, not the admin", async ({ pag
 test("move between admin sections", async ({ page }) => {
   await signInAs(page, "Super Admin");
   await expect(page).toHaveTitle("Events · PMAA Admin");
-  await expect(page.getByText("No events yet")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Events list" })).toBeVisible();
 
   let nav = await menu(page);
   await expect(nav.getByRole("link", { name: "Events" })).toHaveAttribute("aria-current", "page");
@@ -40,6 +40,7 @@ test("move between admin sections", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/registrations$/);
   await expect(page.getByText("No registrations yet")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Registrations");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   nav = await menu(page);
   await expect(nav.getByRole("link", { name: "Registrations" })).toHaveAttribute("aria-current", "page");
@@ -67,7 +68,7 @@ test("Read-only sees only Events and Registrations", async ({ page }) => {
 test("a user with no admin role gets 'not allowed' (AT-11)", async ({ page }) => {
   await signInAs(page, "No role (not on the admin list)");
   await expect(page.getByRole("heading", { name: "You don't have access to this page" })).toBeVisible();
-  await expect(page.getByText("No events yet")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Events list" })).toHaveCount(0);
 });
 
 test("an unknown admin page shows 'not found' inside the shell", async ({ page }) => {

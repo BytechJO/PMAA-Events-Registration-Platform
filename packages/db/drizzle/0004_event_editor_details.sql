@@ -1,0 +1,2 @@
+ALTER TABLE "events" ADD COLUMN "learning_outcomes" text[] DEFAULT ARRAY[]::text[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "events" ADD COLUMN "reminder_offsets_hours" integer[] DEFAULT ARRAY[24, 1]::integer[] NOT NULL;
