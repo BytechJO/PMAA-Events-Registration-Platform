@@ -3,6 +3,7 @@ import { toPublicEvent } from "./public-events";
 
 const session = {
   id: "session-1",
+  type: "online" as const,
   status: "published" as const,
   startsAt: "2027-03-14T12:00:00Z",
   endsAt: "2027-03-14T13:00:00Z",
@@ -35,6 +36,7 @@ describe("FR-002 public event", () => {
     const result = toPublicEvent({ ...event, sessions }, Date.parse(session.registrationOpensAt));
     expect(result?.sessions).toEqual([{
       id: session.id,
+      type: "online",
       startsAt: session.startsAt,
       endsAt: session.endsAt,
       timeZone: session.timeZone,

@@ -24,7 +24,7 @@ test("FR-002 server renders the public webinar with accessible session choices",
   await expect(registerNow).toHaveCSS("background-color", "rgb(189, 36, 127)");
   await registerNow.click();
   await expect(page).toHaveURL(/#sessions$/);
-  await expect(page.getByText("Places available")).toBeAttached();
+  await expect(page.getByText("Places available", { exact: true })).toHaveCount(2);
   await expect(page.getByText("Session full")).toBeAttached();
   await expect(page.getByText("Registration closed")).toBeAttached();
   const registration = page.getByRole("link", {
@@ -51,13 +51,15 @@ test("FR-002 public API excludes unpublished data", async ({
     body.sessions.map(
       ({ availability }: { availability: string }) => availability,
     ),
-  ).toEqual(["open", "full", "closed"]);
+  ).toEqual(["open", "open", "full", "closed"]);
+  expect(body.sessions[1]).toMatchObject({ id: "demo-workshop", type: "in_person", venueName: "GROW Training Room" });
   expect(Object.keys(body.sessions[0]).sort()).toEqual([
     "availability",
     "endsAt",
     "id",
     "startsAt",
     "timeZone",
+    "type",
   ]);
   expect(await response.text()).not.toMatch(/demo-draft|joinUrl|privateEmail/i);
   for (const hidden of ["draft-webinar", "unknown-webinar"]) {

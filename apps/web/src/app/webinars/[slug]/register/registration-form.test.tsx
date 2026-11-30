@@ -4,6 +4,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RegistrationForm } from "./registration-form";
 
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
 const endpoint = "/api/public/events/demo/register";
 let root: Root;
 let host: HTMLDivElement;
@@ -20,6 +23,7 @@ function submit() {
 }
 
 beforeEach(() => {
+  push.mockClear();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   host = document.createElement("div");
   document.body.append(host);
@@ -27,6 +31,7 @@ beforeEach(() => {
   act(() => {
     root.render(<RegistrationForm
       endpoint={endpoint}
+      confirmationPath="/webinars/demo/registered"
       countries={[{ code: "JO", label: "Jordan" }]}
       sessions={[{ id: "demo-open", label: "Demo webinar" }]}
       selectedSession="demo-open"
@@ -82,13 +87,13 @@ describe("FR-003 registration form component", () => {
     }));
 
     await act(async () => {
-      respond(Response.json(accepted ? {} : { fieldErrors: { sessionId: "Session closed." } }, {
+      respond(Response.json(accepted ? { previewToken: "preview-abcdefgh" } : { fieldErrors: { sessionId: "Session closed." } }, {
         status: accepted ? 200 : 409,
       }));
     });
 
     if (accepted) {
-      expect(host.querySelector('[role="status"]')?.textContent).toContain("Registration preview submitted");
+      expect(push).toHaveBeenCalledWith("/webinars/demo/registered?token=preview-abcdefgh");
     } else {
       expect(save.disabled).toBe(false);
       expect(host.querySelector("#sessionId-error")?.textContent).toBe("Session closed.");

@@ -34,16 +34,41 @@ export function HeroSection({ event }: { event: PublicEvent }) {
         </h1>
         <p className={styles.intro}>{event.intro}</p>
       </div>
-      <Image
-        className={styles.heroMascot}
-        src={event.bannerUrl ?? "/webinar-squirrel.png"}
-        unoptimized={event.bannerUrl !== null}
-        alt=""
-        width={1213}
-        height={1296}
-        sizes="(max-width: 640px) 46vw, 55vw"
-        loading="eager"
-      />
+      <div className={styles.heroArtwork} aria-hidden="true">
+        <Image
+          className={styles.heroWedge}
+          src="/hero-lavender-wedge.png"
+          alt=""
+          width={1672}
+          height={941}
+          sizes="(max-width: 640px) 78vw, 45vw"
+        />
+        <Image
+          className={styles.heroPlayTriangle}
+          src="/hero-purple-play.png"
+          alt=""
+          width={1316}
+          height={1195}
+          sizes="(max-width: 640px) 46vw, 29vw"
+        />
+        <Image
+          className={styles.heroLayeredTriangles}
+          src="/hero-layered-triangles.png"
+          alt=""
+          width={1316}
+          height={1195}
+          sizes="(max-width: 640px) 34vw, 21vw"
+        />
+        <Image
+          className={styles.heroMascot}
+          src="/hero-squirrel-cutout.png"
+          alt=""
+          width={1213}
+          height={1296}
+          sizes="(max-width: 640px) 55vw, 34vw"
+          loading="eager"
+        />
+      </div>
     </section>
   );
 }

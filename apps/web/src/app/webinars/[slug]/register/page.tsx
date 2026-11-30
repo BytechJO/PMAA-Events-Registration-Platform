@@ -7,7 +7,9 @@ import { registrationPreviewEnabled } from "@pmaa/core";
 import { getRegistrationCountries } from "@pmaa/core/online-registration";
 import { Suspense } from "react";
 import { loadPublicEvent } from "@/server/public-events";
+import { formatSessionWhen } from "@/server/public-registrations/format";
 import { RegistrationForm } from "./registration-form";
+import { WorkshopRegistrationForm } from "./workshop-registration-form";
 
 export const metadata: Metadata = {
   title: "Register Now | Grow",
@@ -24,8 +26,12 @@ async function Registration({ params, searchParams }: Props) {
   const { event, preview } = result;
 
   const { session: selected } = await searchParams;
-  const sessions = event.sessions
-    .filter(({ availability }) => availability === "open")
+  const openSessions = event.sessions.filter(({ availability }) => availability === "open");
+  const selectedSession = openSessions.find(({ id }) => id === selected);
+  const isPreview = preview && registrationPreviewEnabled();
+  const hasOpenWorkshop = openSessions.some(({ type }) => type === "in_person");
+  const sessions = openSessions
+    .filter(({ type }) => type === "online")
     .map(({ id, startsAt, timeZone }) => ({
       id,
       label:
@@ -39,13 +45,24 @@ async function Registration({ params, searchParams }: Props) {
         ")",
     }));
   const eventHref = "/webinars/" + encodeURIComponent(slug);
+  const sessionsHref = eventHref + "#sessions";
+  const canUseOnlineForm = isPreview && sessions.length > 0 &&
+    (selected === undefined ? !hasOpenWorkshop : selectedSession?.type === "online");
+
+  const workshop = isPreview && selectedSession?.type === "in_person" ? selectedSession : null;
+
+  let prompt = "No sessions are open for registration.";
+  if (event.status === "closed") prompt = "Registration closed.";
+  else if (!isPreview) prompt = "Registration is currently unavailable.";
+  else if (selected !== undefined) prompt = "This session is unavailable. Choose another session to register.";
+  else if (hasOpenWorkshop) prompt = "Choose a session to open its registration form.";
 
   return (
     <>
       <header className="mx-auto w-full px-5 pt-4 sm:px-10 sm:pt-8">
         <Link
           href={eventHref}
-          aria-label="Grow webinar details"
+          aria-label="Grow event details"
           className="inline-block rounded text-3xl font-extrabold leading-none tracking-tighter text-brand"
         >
           Gr<span className="text-[#0087b0]">o</span>w
@@ -54,17 +71,29 @@ async function Registration({ params, searchParams }: Props) {
       <main className="mx-auto w-full max-w-md pb-12 sm:px-4 lg:max-w-5xl lg:px-8 lg:pt-8">
         <div className="px-5 pb-6 pt-8 text-center sm:px-0 sm:pb-5 sm:pt-0 sm:text-left lg:pb-7">
           <h1 className="text-2xl font-bold tracking-tight lg:text-4xl">
-            Register Now
+            {workshop ? "Register for the workshop" : "Register Now"}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground lg:max-w-2xl lg:text-base">
-            {event.intro}
+            {workshop ? event.title : event.intro}
           </p>
         </div>
-        {sessions.length && preview && registrationPreviewEnabled() ? (
+        {workshop ? (
+          <WorkshopRegistrationForm
+            key={workshop.id}
+            eventTitle={event.title}
+            sessionsHref={sessionsHref}
+            when={formatSessionWhen(new Date(workshop.startsAt), new Date(workshop.endsAt), workshop.timeZone)}
+            venueName={workshop.venueName}
+            venueAddress={workshop.venueAddress}
+            program={workshop.program}
+            countries={getRegistrationCountries().filter(({ callingCode }) => callingCode)}
+          />
+        ) : canUseOnlineForm ? (
           <RegistrationForm
             endpoint={
               "/api/public/events/" + encodeURIComponent(slug) + "/register"
             }
+            confirmationPath={eventHref + "/registered"}
             sessions={sessions}
             countries={getRegistrationCountries()}
             selectedSession={sessions.find(({ id }) => id === selected)?.id}
@@ -72,17 +101,13 @@ async function Registration({ params, searchParams }: Props) {
         ) : (
           <div className="px-5 sm:px-0">
             <p>
-              {event.status === "closed"
-                ? "Registration closed."
-                : sessions.length
-                  ? "Registration is currently unavailable."
-                  : "No webinar sessions are open for registration."}
+              {prompt}
             </p>
             <Link
-              href={eventHref}
+              href={sessionsHref}
               className="mt-3 inline-block text-brand underline"
             >
-              Back to webinar
+              Back to sessions
             </Link>
           </div>
         )}

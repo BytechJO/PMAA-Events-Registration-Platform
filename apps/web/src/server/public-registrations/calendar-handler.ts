@@ -11,7 +11,7 @@ import { buildIcs } from "./ics";
 export async function calendarIcsResponse(
   req: Request,
   token: string,
-  source: ConfirmationSource = getConfirmationSource(),
+  source: ConfirmationSource = getConfirmationSource(token),
   now: Date = new Date(),
 ): Promise<Response> {
   const correlationId = req.headers.get("x-correlation-id") ?? newCorrelationId();

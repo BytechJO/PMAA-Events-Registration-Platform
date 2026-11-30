@@ -27,6 +27,7 @@ test("FR-003 shows field errors, then submits from the webinar page", async ({
     "demo-open",
   );
 
+  await expect(page.getByText("Registration preview. Use sample details. No registration will be saved and no email will be sent.")).toBeVisible();
   const save = page.getByRole("button", { name: "Save" });
   await save.click();
   await expect(page.getByText("Enter your first name.")).toBeVisible();
@@ -66,9 +67,16 @@ test("FR-003 shows field errors, then submits from the webinar page", async ({
     await route.continue();
   });
   await save.click();
-  await expect(page.getByRole("status")).toHaveText(
-    /Registration preview submitted/,
-  );
+  await expect(page).toHaveURL(/\/registered\?token=preview-/);
+  await expect(page.getByRole("heading", { name: /you're registered/i })).toBeVisible();
+  await expect(page.getByText("preview@example.invalid", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Google Calendar" })).toBeVisible();
+  expect(await page.content()).not.toContain(valid.email);
+  const calendarLink = await page.getByRole("link", { name: "Apple / .ics file" }).getAttribute("href");
+  expect(calendarLink).toBeTruthy();
+  const calendar = await page.request.get(calendarLink!);
+  expect(calendar.ok()).toBe(true);
+  expect(await calendar.text()).toContain("Demo preview only");
 });
 
 test("FR-003 server rejects bad input and unavailable sessions and returns consent metadata", async ({
@@ -91,6 +99,7 @@ test("FR-003 server rejects bad input and unavailable sessions and returns conse
   expect(accepted.ok()).toBe(true);
   expect(await accepted.json()).toEqual({
     preview: true,
+    previewToken: expect.stringMatching(/^preview-/),
     consent: {
       channel: "email",
       granted: true,

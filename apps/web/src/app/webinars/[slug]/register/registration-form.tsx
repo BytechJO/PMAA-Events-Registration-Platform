@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, LockKeyhole, Mail, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import {
   normalizeRegistrationPhone,
@@ -11,26 +12,28 @@ import {
 } from "@pmaa/core/online-registration";
 
 import { CountryPicker, type CountryOption } from "./country-picker";
+import { registrationStyles } from "./registration-styles";
 
 type Props = {
   endpoint: string;
+  confirmationPath: string;
   sessions: { id: string; label: string }[];
   countries: CountryOption[];
   selectedSession?: string;
 };
 
-const controlClass =
-  "min-h-11 w-full min-w-0 border-b border-input bg-transparent px-2 text-base outline-none focus:border-brand focus-visible:ring-2 focus-visible:ring-brand/35 aria-invalid:border-destructive sm:text-sm lg:mt-1 lg:min-h-12 lg:text-base";
+const controlClass = registrationStyles.control;
 
 export function RegistrationForm({
   endpoint,
+  confirmationPath,
   sessions,
   countries,
   selectedSession,
 }: Props) {
   const [errors, setErrors] = useState<RegistrationFieldErrors>({});
   const [message, setMessage] = useState("");
-  const [complete, setComplete] = useState(false);
+  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(true);
   const [country, setCountry] = useState<CountryOption | null>(null);
@@ -82,6 +85,7 @@ export function RegistrationForm({
     setErrors({});
     sending.current = true;
     setPending(true);
+    let navigating = false;
     try {
       const response = await fetch(endpoint, {
         method: "POST",
@@ -89,7 +93,13 @@ export function RegistrationForm({
         body: JSON.stringify(result.data),
       });
       if (response.ok) {
-        setComplete(true);
+        const { previewToken }: { previewToken?: unknown } = await response.json();
+        if (typeof previewToken !== "string" || !/^preview-[A-Za-z0-9_-]{8,120}$/.test(previewToken)) {
+          setMessage("We could not open the confirmation page. Please try again.");
+          return;
+        }
+        router.push(confirmationPath + "?" + new URLSearchParams({ token: previewToken }));
+        navigating = true;
         return;
       }
       const body: { fieldErrors?: RegistrationFieldErrors } =
@@ -102,8 +112,10 @@ export function RegistrationForm({
     } catch {
       setMessage("Registration could not be submitted. Please try again.");
     } finally {
-      sending.current = false;
-      setPending(false);
+      if (!navigating) {
+        sending.current = false;
+        setPending(false);
+      }
     }
   }
 
@@ -130,24 +142,12 @@ export function RegistrationForm({
     );
   }
 
-  if (complete) {
-    return (
-      <div
-        role="status"
-        className="mx-5 rounded-lg border border-border p-5 sm:mx-0"
-      >
-        <p className="font-semibold">Registration preview submitted</p>
-        <p className="mt-2 text-sm text-muted-foreground">
-          This was a test submission. No place was reserved and no email will be
-          sent.
-        </p>
-      </div>
-    );
-  }
-
   return (
     <form action={endpoint} method="post" onSubmit={submit} noValidate>
-      <div className="mb-6 px-5 text-center sm:px-0 sm:text-left lg:rounded-xl lg:border lg:border-border lg:bg-lavender lg:px-6 lg:py-4">
+      <p className="mb-4 px-5 text-sm text-muted-foreground sm:px-0">
+        Registration preview. Use sample details. No registration will be saved and no email will be sent.
+      </p>
+      <div className={registrationStyles.consent}>
         <label className="inline-flex min-h-8 items-center gap-2 text-sm">
           <input
             {...fieldProps("emailConsent")}
@@ -169,10 +169,10 @@ export function RegistrationForm({
         {fieldError("consentVersion")}
       </div>
 
-      <div className="space-y-6 border-t border-border px-5 py-7 sm:rounded-lg sm:border sm:p-7 lg:space-y-8 lg:rounded-2xl lg:p-8">
+      <div className={registrationStyles.card}>
         <section
           aria-labelledby="personal-info"
-          className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-5 lg:space-y-0"
+          className={registrationStyles.info}
         >
           <div className="lg:col-span-2">
             <h2 id="personal-info" className="font-bold lg:text-lg">
@@ -265,7 +265,7 @@ export function RegistrationForm({
 
         <section
           aria-labelledby="contacts"
-          className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-4 lg:space-y-0 lg:border-t lg:pt-6"
+          className={registrationStyles.contacts}
         >
           <div className="lg:col-span-2">
             <h2 id="contacts" className="font-bold lg:text-lg">
@@ -365,7 +365,7 @@ export function RegistrationForm({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-3 px-5 sm:mt-5 sm:px-0 lg:mt-6">
+      <div className={registrationStyles.actions}>
         {message && (
           <p role="alert" className="text-sm text-destructive">
             {message}
@@ -374,7 +374,7 @@ export function RegistrationForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex min-h-11 items-center gap-2 rounded bg-brand px-6 text-sm font-medium text-white hover:bg-brand-2 focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-60 lg:min-w-36 lg:justify-center"
+          className={registrationStyles.submit}
         >
           <Check size={16} aria-hidden="true" />
           {pending ? "Saving…" : "Save"}

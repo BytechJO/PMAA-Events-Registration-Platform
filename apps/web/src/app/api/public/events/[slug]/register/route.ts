@@ -6,6 +6,7 @@ import {
 } from "@pmaa/core";
 import { validateOnlineRegistration } from "@pmaa/core/online-registration";
 import { getRegistrationPreviewEvent } from "@/server/public-events";
+import { previewConfirmationToken } from "@/server/public-registrations/confirmation";
 
 export async function POST(
   request: Request,
@@ -16,7 +17,8 @@ export async function POST(
 
   try {
     const { slug } = await context.params;
-    const event = registrationPreviewEnabled() ? await getRegistrationPreviewEvent(slug) : null;
+    const now = Date.now();
+    const event = registrationPreviewEnabled() ? await getRegistrationPreviewEvent(slug, now) : null;
     if (!event) throw new NotFoundError("Registration preview is unavailable.");
 
     const input: unknown = await request.json().catch(() => null);
@@ -40,6 +42,7 @@ export async function POST(
       !event.sessions.some(
         (session) =>
           session.id === result.data.sessionId &&
+          session.type === "online" &&
           session.availability === "open",
       )
     ) {
@@ -58,11 +61,12 @@ export async function POST(
     return Response.json(
       {
         preview: true,
+        previewToken: previewConfirmationToken(event.slug, result.data.sessionId, now),
         consent: {
           channel: "email",
           granted: result.data.emailConsent,
           consentTextVersion: result.data.consentVersion,
-          recordedAt: new Date().toISOString(),
+          recordedAt: new Date(now).toISOString(),
           source: "public_form",
         },
       },

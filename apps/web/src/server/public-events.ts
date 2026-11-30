@@ -13,7 +13,15 @@ type Session = {
   registrationOpensAt: string | null;
   registrationClosesAt: string | null;
   seatsRemaining: number | null;
-};
+} & (
+  | { type: "online" }
+  | {
+      type: "in_person";
+      venueName: string;
+      venueAddress: string;
+      program: string;
+    }
+);
 
 type Event = {
   slug: string;
@@ -34,7 +42,8 @@ function availability(session: Session, now: number): Availability {
     (session.registrationOpensAt !== null && now < Date.parse(session.registrationOpensAt)) ||
     (session.registrationClosesAt !== null && now >= Date.parse(session.registrationClosesAt)) ||
     now >= Date.parse(session.startsAt)
-  ) return "closed";
+  )
+    return "closed";
 
   return session.seatsRemaining === null || session.seatsRemaining > 0 ? "open" : "full";
 }
@@ -67,6 +76,14 @@ export function toPublicEvent(event: Event, now: number) {
         endsAt: session.endsAt,
         timeZone: session.timeZone,
         availability: event.status === "closed" ? "closed" as const : availability(session, now),
+        ...(session.type === "in_person"
+          ? {
+              type: session.type,
+              venueName: session.venueName,
+              venueAddress: session.venueAddress,
+              program: session.program,
+            }
+          : { type: session.type }),
       })),
   };
 }
@@ -82,15 +99,26 @@ function getPublicEventFixture(slug: string, now: number) {
   if (slug !== demoSlug && slug !== "draft-webinar") return null;
 
   const date = (days: number, hour = 0) =>
-    new Date(Math.floor(now / day) * day + days * day + hour * 3600000).toISOString();
+    new Date(
+      Math.floor(now / day) * day + days * day + hour * 3600000,
+    ).toISOString();
 
-  const sessions: Session[] = ([
-    { id: "demo-open", days: 7, seats: 12, closes: 6, status: "published" },
-    { id: "demo-full", days: 13, seats: 0, closes: 12, status: "published" },
-    { id: "demo-closed", days: 17, seats: 12, closes: -1, status: "published" },
-    { id: "demo-draft", days: 21, seats: 12, closes: 20, status: "draft" },
-  ] as const).map(({ id, days, seats, closes, status }) => ({
+  const sessions: Session[] = (
+    [
+      { id: "demo-open", days: 7, seats: 12, closes: 6, status: "published" },
+      { id: "demo-full", days: 13, seats: 0, closes: 12, status: "published" },
+      {
+        id: "demo-closed",
+        days: 17,
+        seats: 12,
+        closes: -1,
+        status: "published",
+      },
+      { id: "demo-draft", days: 21, seats: 12, closes: 20, status: "draft" },
+    ] as const
+  ).map(({ id, days, seats, closes, status }) => ({
     id,
+    type: "online" as const,
     status,
     startsAt: date(days, 12),
     endsAt: date(days, 13),
@@ -100,22 +128,43 @@ function getPublicEventFixture(slug: string, now: number) {
     seatsRemaining: seats,
   }));
 
-  return toPublicEvent({
-    slug,
-    status: slug === demoSlug ? "published" : "draft",
-    title: "Creating Engaging Digital Content on the GROW LMS",
-    intro: "Join our live webinars designed to support, empower, and inspire teachers every day.",
-    learningOutcomes: [
-      "Explore the Teacher Dashboard and its key features.",
-      "Learn how to use class codes, chats, and news updates.",
-      "Customize the course dashboard.",
-      "Create interactive learning activities and games.",
-    ],
-    certificateNote: "All participants will receive a Certificate of Attendance.",
-    liveQANote: "Ask questions during the live session.",
-    recordingNote: "Registered teachers receive the recording after the session.",
-    sessions,
-  }, now);
+  sessions.push({
+    id: "demo-workshop",
+    type: "in_person",
+    status: "published",
+    startsAt: date(10, 7),
+    endsAt: date(10, 10),
+    timeZone: "Asia/Amman",
+    registrationOpensAt: date(-7),
+    registrationClosesAt: date(9),
+    seatsRemaining: 8,
+    venueName: "GROW Training Room",
+    venueAddress: "Amman, Jordan",
+    program: "GROW LMS for Teachers",
+  });
+
+  return toPublicEvent(
+    {
+      slug,
+      status: slug === demoSlug ? "published" : "draft",
+      title: "Creating Engaging Digital Content on the GROW LMS",
+      intro:
+        "Join our live webinars designed to support,empower, and inspire teachers every day.",
+      learningOutcomes: [
+        "Explore the Teacher Dashboard and its key features.",
+        "Learn how to use class codes, chats, and news updates.",
+        "Customize the course dashboard.",
+        "Create interactive learning activities and games.",
+      ],
+      certificateNote:
+        "All participants will receive a Certificate of Attendance.",
+      liveQANote: "Ask questions during the live session.",
+      recordingNote:
+        "Registered teachers receive the recording after the session.",
+      sessions,
+    },
+    now,
+  );
 }
 
 function publicDb() {
@@ -136,8 +185,8 @@ export async function hasPublicEvent(slug: string): Promise<boolean> {
   return saved ? isPublicStatus(saved.status) : getPublicEventFixture(slug, Date.now()) !== null;
 }
 
-export async function getRegistrationPreviewEvent(slug: string) {
-  const fixture = getPublicEventFixture(slug, Date.now());
+export async function getRegistrationPreviewEvent(slug: string, now = Date.now()) {
+  const fixture = getPublicEventFixture(slug, now);
   return fixture && !(await readSavedEventStatus(slug)) ? fixture : null;
 }
 
@@ -185,6 +234,8 @@ export async function loadPublicEvent(slug: string, now = Date.now(), connect = 
         recordingNote: "",
         sessions: sessions.filter(validSession).map((session) => ({
           id: session.id,
+          // The existing database read model only supplies webinar session fields.
+          type: "online",
           status: "published",
           startsAt: session.startsAt.toISOString(),
           endsAt: session.endsAt.toISOString(),
